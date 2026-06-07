@@ -1,0 +1,108 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  name         String
+  role         Role          @default(CASHIER)
+  passwordHash String
+  createdAt    DateTime      @default(now())
+  transactions Transaction[]
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  CASHIER
+  INVESTOR
+}
+
+model Transaction {
+  id            Int             @id @default(autoincrement())
+  receiptNumber String?
+  type          TransactionType
+  amount        Float
+  category      String
+  date          DateTime        @default(now())
+  note          String?
+  photoUrl      String?
+  source        SourceType      @default(WEB)
+  userId        Int
+  user          User            @relation(fields: [userId], references: [id])
+  qty           Int?
+  hpp           Float?
+  productId     Int?
+  memberId      Int?
+  member        Member?         @relation(fields: [memberId], references: [id])
+  discount      Float?          @default(0)
+  createdAt     DateTime        @default(now())
+}
+
+model Member {
+  id        Int      @id @default(autoincrement())
+  name      String
+  phone     String?
+  discount  Float    @default(0)
+  totalSpent Float   @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  transactions Transaction[]
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum SourceType {
+  WEB
+  WHATSAPP
+}
+
+model CashDaily {
+  id             Int        @id @default(autoincrement())
+  date           DateTime   @unique @db.Date
+  openingBalance Float
+  totalIncome    Float
+  totalExpense   Float
+  closingBalance Float
+  difference     Float
+  isMatched      Boolean
+  status         CashStatus @default(OPEN)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+}
+
+enum CashStatus {
+  OPEN
+  CLOSED
+}
+
+model Product {
+  id            Int      @id @default(autoincrement())
+  name          String
+  hpp           Float    @default(0)
+  price         Float    @default(0)
+  stock         Int      @default(0)
+  minStockAlert Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model MonthlyClosing {
+  id              Int      @id @default(autoincrement())
+  month           String   @unique // format YYYY-MM
+  profitLossData  Json
+  cashFlowData    Json
+  balanceSheetData Json
+  createdAt       DateTime @default(now())
+}
